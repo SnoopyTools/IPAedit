@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: macos-15
@@ -11,6 +14,16 @@ jobs:
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
+
+      # Builds Package.swift on its own, the way SnoopKit uses it.
+      - name: Build IPAEditKit package
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -scheme IPAEditKit \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build-kit \
+            build | tee kit.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)"
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -40,7 +53,7 @@ jobs:
 
       - name: Show errors
         if: failure()
-        run: grep -n "error:" build.log | head -50 || true
+        run: grep -hn "error:" kit.log build.log 2>/dev/null | head -50 || true
 
       - name: Package unsigned IPA
         run: |
@@ -53,3 +66,13 @@ jobs:
           name: IPAedit
           path: IPAedit.ipa
           retention-days: 90
+
+      - name: Publish release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: IPAedit build ${{ github.run_number }}
+          body: Unsigned IPAedit.ipa built from ${{ github.sha }}. Re-sign when installing (LiveContainer, Sideloadly, AltStore).
+          files: IPAedit.ipa
+          make_latest: true

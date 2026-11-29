@@ -33,9 +33,7 @@ final class WorkspaceStore: ObservableObject {
     @Published var errorMessage: String?
     @Published var lastExport: URL?
 
-    nonisolated static var documents: URL {
-        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-    }
+    nonisolated static var documents: URL { IPAEditConfig.baseDirectory }
     nonisolated static var workspacesDir: URL { documents.appendingPathComponent("Workspaces", isDirectory: true) }
     nonisolated static var exportsDir: URL { documents.appendingPathComponent("Exports", isDirectory: true) }
 
@@ -94,6 +92,41 @@ final class WorkspaceStore: ObservableObject {
                 var meta = base
                 IPAPackager.fillMetadata(&meta)
                 if url.path.contains("/Inbox/") { try? FileManager.default.removeItem(at: url) }
+                let finished = meta
+                await MainActor.run {
+                    self.save(finished)
+                    self.workspaces.insert(finished, at: 0)
+                    self.busy = nil
+                }
+            } catch {
+                try? FileManager.default.removeItem(at: folder)
+                await MainActor.run {
+                    self.busy = nil
+                    self.errorMessage = error.localizedDescription
+                }
+            }
+        }
+    }
+
+    /// Copies an app bundle that is already on disk (for SnoopKit: the app
+    /// it is running inside) into a new workspace as Payload/<name>.app, so
+    /// it can be edited and rebuilt into an IPA without touching the original.
+    func importAppBundle(at appURL: URL) {
+        guard busy == nil else { return }
+        let appName = appURL.lastPathComponent
+        busy = BusyInfo(title: "Copying \(appName)")
+
+        let base = Workspace(id: UUID(), name: appURL.deletingPathExtension().lastPathComponent, created: Date())
+        let root = base.root
+        let folder = base.folder
+
+        Task.detached(priority: .userInitiated) {
+            do {
+                let payload = root.appendingPathComponent("Payload", isDirectory: true)
+                try FileManager.default.createDirectory(at: payload, withIntermediateDirectories: true)
+                try FileManager.default.copyItem(at: appURL, to: payload.appendingPathComponent(appName, isDirectory: true))
+                var meta = base
+                IPAPackager.fillMetadata(&meta)
                 let finished = meta
                 await MainActor.run {
                     self.save(finished)

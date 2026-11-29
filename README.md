@@ -27,8 +27,11 @@ An iOS file explorer and editor for `.ipa` files. You can open an IPA, browse an
 
 Edited apps lose their original signature. Re-sign them when installing (LiveContainer, Sideloadly, AltStore and similar tools do this).
 
+## IPAEditKit (used by SnoopKit)
+Everything except the app's entry point is in `Sources/IPAEditKit`, which `Package.swift` also offers as the **IPAEditKit** Swift package. The IPAedit app compiles those sources directly, so it works on its own. SnoopKit adds the package and shows `IPAEditLiveView` as its IPAedit tool, which also browses and edits the running app's own bundle and data container.
+
 ## Build
-GitHub Actions (`.github/workflows/build.yml`) builds the app on every push and uploads an unsigned `IPAedit.ipa` as a workflow artifact.
+GitHub Actions (`.github/workflows/build.yml`) builds the app on every push and uploads an unsigned `IPAedit.ipa` as a workflow artifact. Builds of `main` are also published to Releases.
 
 To build locally on a Mac:
 ```
@@ -37,4 +40,4 @@ xcodegen generate
 open IPAedit.xcodeproj
 ```
 
-Requires iOS 16 or later. The app uses its own ZIP reader and writer, with deflate from Apple's Compression framework. The only third-party code is [Capstone](https://www.capstone-engine.org) 5.0.3 (BSD licence), with only its ARM64 parts included, in `Vendor/capstone`.
+Requires iOS 16 or later. The app uses its own ZIP reader and writer, with deflate from Apple's Compression framework. The only third-party code is [Capstone](https://www.capstone-engine.org) 5.0.3 (BSD licence), with only its ARM64 parts included, in `Sources/CCapstone`.

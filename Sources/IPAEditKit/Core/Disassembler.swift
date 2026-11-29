@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CCapstone)
+import CCapstone
+#endif
 
 /// Demangles Swift symbols with the Swift runtime's own `swift_demangle`,
 /// looked up at runtime so nothing extra is bundled.
