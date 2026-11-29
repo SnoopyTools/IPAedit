@@ -12,16 +12,19 @@ targets:
       - path: IPAedit
         excludes:
           - Info.plist
+      # Everything except the app entry point lives in the IPAEditKit package
+      # sources (also used by SnoopKit). The app compiles them directly.
+      - path: Sources/IPAEditKit
       # Capstone (ARM64 only), compiled from source. Headers are found through
       # per-file flags so its generic header names can't shadow system ones.
-      - path: Vendor/capstone
+      - path: Sources/CCapstone
         includes:
           - "*.c"
           - "**/*.c"
         compilerFlags:
           - "-DCAPSTONE_HAS_ARM64"
           - "-DCAPSTONE_USE_SYS_DYN_MEM"
-          - "-I$(SRCROOT)/Vendor/capstone/include"
+          - "-I$(SRCROOT)/Sources/CCapstone/include"
           - "-w"
     scheme: {}
     settings:

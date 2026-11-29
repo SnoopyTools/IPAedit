@@ -27,28 +27,14 @@ struct HomeView: View {
                 }
             }
             .navigationDestination(for: Route.self) { route in
-                destination(for: route)
+                RouteDestination(route: route)
             }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: IPATypes.importable) { result in
             if case .success(let url) = result { store.importIPA(from: url) }
             if case .failure(let error) = result { store.errorMessage = error.localizedDescription }
         }
-        .overlay {
-            if let busy = store.busy { BusyOverlay(info: busy) }
-        }
-        .alert("Something went wrong", isPresented: Binding(
-            get: { store.errorMessage != nil },
-            set: { if !$0 { store.errorMessage = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(store.errorMessage ?? "")
-        }
-        .sheet(item: Binding(
-            get: { store.lastExport.map(IdentifiableURL.init) },
-            set: { if $0 == nil { store.lastExport = nil } })) { item in
-            ExportDoneSheet(url: item.url)
-        }
+        .storeChrome(store)
     }
 
     private var emptyState: some View {
@@ -101,21 +87,6 @@ struct HomeView: View {
         }
     }
 
-    @ViewBuilder
-    private func destination(for route: Route) -> some View {
-        switch route {
-        case .workspace(let id):
-            WorkspaceView(workspaceID: id)
-        case .folder(let url):
-            FileBrowserView(directory: url)
-        case .file(let url, let viewer):
-            FileViewerHost(url: url, initialViewer: viewer)
-        case .search(let id):
-            if let ws = store.workspace(id: id) { SearchView(workspace: ws) }
-        case .text(let title, let body):
-            ReadOnlyTextView(title: title, text: body)
-        }
-    }
 }
 
 struct ExportDoneSheet: View {
@@ -131,7 +102,7 @@ struct ExportDoneSheet: View {
                 Text(url.lastPathComponent).font(.headline)
                 let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.uint64Value ?? 0
                 Text(ByteFormat.size(size)).foregroundStyle(.secondary)
-                Text("Saved in Files › On My iPhone › IPAedit › Exports. Edited apps need re-signing (LiveContainer, Sideloadly, etc. do this when installing).")
+                Text(IPAEditConfig.exportLocationHint + " Edited apps need re-signing (LiveContainer, Sideloadly, etc. do this when installing).")
                     .font(.footnote)
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.secondary)

@@ -1,4 +1,4 @@
-#include "ipaedit_bridge.h"
+#include "public/ipaedit_bridge.h"
 #include <capstone/capstone.h>
 #include <string.h>
 #include <stdio.h>

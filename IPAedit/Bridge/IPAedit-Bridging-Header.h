@@ -1,1 +1,1 @@
-#include "../../Vendor/capstone/ipaedit_bridge.h"
+#include "../../Sources/CCapstone/public/ipaedit_bridge.h"
